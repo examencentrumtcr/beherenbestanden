@@ -4,15 +4,26 @@ Alle belangrijke wijzigingen in **Beherenbestanden.ps1** worden hieronder bijgeh
 
 ---
 
-## [5.0.1] - 2026-11-26
+## [5.0.2] - Development
 
 ### Bugfix
+- Probleem opgelost waarbij bij het uitvoeren van de taak opschonen een foutmelding werd gegeven als een index werd overschreven.
+
+### Overige wijzigingen
+- Code geoptimaliseerd.
+- Tekstuele verbeteringen doorgevoerd.
+
+## [5.0.1] - 2026-11-26
+
+### Bugfixes
 - Probleem opgelost waarbij het verbinden met SharePoint soms een foutmelding gaf.
 - Probleem opgelost waarbij de knoppen op het hoofdvenster niet goed werden weergegeven.
 
 ### Overige wijzigingen
 - Mogelijk gemaakt om een 'release candidate' versie te installeren.
 - Script Wijzig_Executionpolicy_bypass.bat aangepast om onder PowerShell 5.1 en 7 te werken. 
+- Code geoptimaliseerd.
+- Controle op aanwezigheid van module pnp.powershell aangepast.
 
 ## [5.0.0] - 2026-11-11
 ### Nieuwe functies
@@ -22,7 +33,7 @@ Alle belangrijke wijzigingen in **Beherenbestanden.ps1** worden hieronder bijgeh
 ### Verwijderde functies
 - De mogelijkheid om bestanden te kopiëren naar een andere map is verwijderd.
 
-### Bugfix
+### Bugfixes
 - Probleem opgelost waarbij de map "Mijn Documenten" niet werd gevonden tijdens het klaarzetten van bestanden.
 - Probleem opgelost waarbij het sorteren van bestanden een foutmelding gaf.
 - Tabvolgorde van icoontjes hersteld. 

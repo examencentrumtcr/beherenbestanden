@@ -41,9 +41,9 @@ $gifjesmap = -join ("$startmap","\","png")
 $logmap = -join ("$startmap","\","log")
 
 $global:programma = @{
-    versie = '5.0.1'
-    extralabel = '198.261126' # buildnummer + datum + eventuele branch
-    mode = 'release' # alpha, beta, rc of release. Afhankelijk van welke fase je zit of wat je wil testen.
+    versie = '5.0.2'
+    extralabel = '199.261126' # buildnummer + datum + eventuele branch
+    mode = 'alpha' # alpha, beta, rc of release. Afhankelijk van welke fase je zit of wat je wil testen.
     naam = 'Beherenbestanden'
     github = "https://api.github.com/repos/examencentrumtcr/beherenbestanden/contents/"
     icoon = -join ($icoontjesmap, "\", "script_icoon.ico")
@@ -430,7 +430,7 @@ $opschonen=@{
     dagenbewarenbackups = 730
 }
 $uitvoerennaopstarten=@{
-    updateinfo = 'Ja'
+    updateinfo = 'Nee'
     controleopupdate = 'Ja'
     forceerupdate = 'Nee'
     PS7snelkoppeling = 'Ja'
@@ -1021,7 +1021,7 @@ $global:init | ConvertTo-Json -depth 1 | Set-Content -Path $gebruikersbestand
     function Nieuwelayoutgebruiken {
         # deze functie zorgt dat de layout van het hoofdvenster wordt aangepast als er voor een andere layout wordt gekozen waarbij subtaken worden weergegeven. 
    
-        $Form.ClientSize = New-Object System.Drawing.Point(700,480)
+        # $Form.ClientSize = New-Object System.Drawing.Point(700,480)
         $Button1.Location = New-Object System.Drawing.Point(164,50)
         $Button2.Location = New-Object System.Drawing.Point(376,50)
         $uitleg1.Location = New-Object System.Drawing.Point(168, 215)
@@ -1082,7 +1082,7 @@ catch {
         }
 
         default {
-            Write-host "Er wordt een 2e poging gedaan..."
+            Write-host "Er wordt een webbrowser geopend om aan te melden bij SharePoint. Volg de instructies in de webbrowser." -f Green
         }
     } # einde switch
 }
@@ -4588,12 +4588,23 @@ $backupmap = $global:beheer.examenmappen.backupmap
 # de datum tot waar de mappen worden geselecteerd
 $grensdatum = (Get-Date).AddDays(-$getal1)
 # het volledige pad naar de map in Sharepoint die ingelezen wordt
-$zoekfolder = -join ($global:Sharepoint.team, $backupmap)
+# $zoekfolder = -join ($global:Sharepoint.team, $backupmap)
 # inlezen backupmap en fouten opvangen
 try {
-    $folders = Get-PnPListItem -List "Documenten" -FolderServerRelativeUrl $zoekfolder -PageSize 1000 -Fields "FileRef","FileLeafRef","Created","FSObjType" | Where-Object {
-        ($_.FieldValues["FileRef"].Substring(0, $_.FieldValues["FileRef"].LastIndexOf("/"))) -eq $zoekfolder
-    }
+
+    # $folders = Get-PnPListItem -List "Documenten" -FolderServerRelativeUrl $zoekfolder -PageSize 1000 -Fields "FileRef","FileLeafRef","Created","FSObjType" | Where-Object {
+    #   ($_.FieldValues["FileRef"].Substring(0, $_.FieldValues["FileRef"].LastIndexOf("/"))) -eq $zoekfolder }
+
+    $folders = Get-PnPFolderItem -FolderSiteRelativeUrl $backupmap.TrimStart("/") -ItemType Folder |
+        ForEach-Object {
+        @{
+            FSObjType   = 1
+            Created     = $_.TimeCreated
+            FileLeafRef = $_.Name
+            FileRef     = $_.ServerRelativeUrl
+        }
+    } # einde ForEach-Object
+    
     $listBox.items.clear()
     foreach ($folder in $folders) {
         if (
@@ -4609,7 +4620,7 @@ try {
 }
 catch {
   # melding loggen
-  $melding = -join ("Inlezen SharePoint map ", $zoekfolder, "`n", $_.exception.message )
+  $melding = -join ("Inlezen SharePoint map ", $zoekfolder, "`r`n", $_.exception.message )
   Meldingnaarlogbestand -meldtekst $melding
 }
 
@@ -4617,7 +4628,11 @@ catch {
 if ($tellerbackups -eq 0 ) { 
     $Btnaccept.Enabled=$false 
     [void]$listbox.Items.Add($melding)
-    } else { $Btnaccept.Enabled=$true }
+    $Description5.text = ""
+    } else { 
+    $Btnaccept.Enabled=$true 
+    $Description5.text = "Er zijn $tellerbackups mappen gevonden die ouder zijn dan de ingestelde dagen.`r`nKlik op Bevestigen om deze mappen te verwijderen."
+    }
 }
 # einde function inlezenmappen
 
@@ -4671,6 +4686,15 @@ $Description4.height              = 30
 $Description4.location            = New-Object System.Drawing.Point(20,50)
 $Description4.Font                = 'Microsoft Sans Serif,11'
 $Description4.ForeColor = [System.Drawing.Color]::Blue
+
+$Description5                     = New-Object system.Windows.Forms.Label
+$Description5.text                = ""
+$Description5.AutoSize            = $false
+$Description5.width               = 340
+$Description5.height              = 80
+$Description5.location            = New-Object System.Drawing.Point(300,160)
+$Description5.Font                = 'Microsoft Sans Serif,11'
+$Description5.ForeColor = [System.Drawing.Color]::green
 
 $objTextBox1 = New-Object System.Windows.Forms.TextBox 
 $objTextBox1.Location = New-Object System.Drawing.Size(380,13) 
@@ -4745,7 +4769,7 @@ Wijzigen eventueel tot hoeveel dagen oud de bestanden bewaard blijven en klik op
 Om naar het overzicht te gaan waar u het verwijderen kan starten moet u op Bevestigen klikken." 
 
 
-$Form2.Controls.AddRange(@( $objTextBox1, $global:listbox, $description1, $description2, $description3, $description4,  $BtInlezen, $Btnaccept, $Btnescape, $Global:vraagtekenicoon ))
+$Form2.Controls.AddRange(@( $objTextBox1, $global:listbox, $description1, $description2, $description3, $description4, $description5, $BtInlezen, $Btnaccept, $Btnescape, $Global:vraagtekenicoon ))
 
 
 
