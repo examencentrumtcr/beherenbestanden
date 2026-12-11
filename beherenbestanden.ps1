@@ -42,7 +42,7 @@ $logmap = -join ("$startmap","\","log")
 
 $global:programma = @{
     versie = '5.0.2'
-    extralabel = '199.261126' # buildnummer + datum + eventuele branch
+    extralabel = '199.261211' # buildnummer + datum + eventuele branch
     mode = 'alpha' # alpha, beta, rc of release. Afhankelijk van welke fase je zit of wat je wil testen.
     naam = 'Beherenbestanden'
     github = "https://api.github.com/repos/examencentrumtcr/beherenbestanden/contents/"
@@ -434,7 +434,6 @@ $uitvoerennaopstarten=@{
     controleopupdate = 'Ja'
     forceerupdate = 'Nee'
     PS7snelkoppeling = 'Ja'
-    pnpupdate = 'Ja'
     forceernieuwelayout = 'ja'
     inforcversie = 'ja' 
 }
@@ -1118,8 +1117,11 @@ param (
         return $true
     }
     catch {
-
+        venster_werkinuitvoering -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
+        $form.hide()
         $controle = VerbindmetSharePoint
+        sluiten_werkinuitvoering
+        if (!($controle)) { $form.show() }
         return $controle
     }
 } # einde function ControleerverbindingSharePoint
@@ -1753,7 +1755,8 @@ if (($uitvoeren.taak -eq "kopiëren") -and ($uitvoeren.controlemappen)) {
 $StartButton.Hide()
 $Btnescape.Hide()
 $form2.hide();
-
+# de checkbox niet klikbaar
+$voortgang.Visible = $false
 
 # het proces zichtbaar maken in een balk
 $uitvoeren.progressbar = New-Object System.Windows.Forms.ProgressBar
@@ -1889,8 +1892,6 @@ if ($uitvoeren.foutmelding) {
 # knoppen zichtbaar maken
 $EndButton.show()
 $LogButton.show()
-# de checkbox niet klikbaar
-$voortgang.Visible = $false
 
 # alleen bij taak kopieren onderstaande knop zichtbaar maken
 if ($uitvoeren.taak -eq "kopiëren") {
@@ -2214,7 +2215,7 @@ if ($taak -eq "kopiëren") {
             if (( test-path -path "$controleitem" -pathtype container) -eq $false)  {
                 # alleen bij de eerste item
                 if ($eerste) {
-                    $objtekst2.Text = $objtekst2.Text + "Bestanden :" + "`r`n"
+                    $objtekst2.Text = $objtekst2.Text + "Inhoud examenmap :" + "`r`n"
                     $eerste = $false
                     }
                 $objtekst2.Text = $objtekst2.Text + " - " + "$inleesitem" + "`r`n"
@@ -3124,324 +3125,6 @@ $form2.close();
 $form.show()
 } # einde vensterbackup
 
-function vensterwissen {
-# taak wissen begint hier
-
-# variabelen
-$keuzelocatie=$global:init["algemeen"]["locatiekeuze"]
-
-# De hoofdmenu onzichtbaar maken
-$form.Hide()
-
-# rpcnrs declareren met een function
-$global:listBox = declareren_rpcnrs;
-$global:listBox = lijstrpcnrsaanmaken $keuzelocatie $global:listBox 
-
-# venster declareren
-$Form2 = declareren_standaardvenster "Wissen van homemappen van de kandidaten" 480 640;
-
-$Description3                     = New-Object system.Windows.Forms.Label
-$Description3.text                = "Locatie"
-$Description3.AutoSize            = $false
-$Description3.width               = 800
-$Description3.height              = 40
-$Description3.location            = New-Object System.Drawing.Point(290,15)
-$Description3.Font                = 'Microsoft Sans Serif,11'
-$Description3.ForeColor = [System.Drawing.Color]::Blue
-
-$Description4                     = New-Object system.Windows.Forms.Label
-$Description4.text                = "RPC-nummers"
-$Description4.AutoSize            = $false
-$Description4.width               = 800
-$Description4.height              = 40
-$Description4.location            = New-Object System.Drawing.Point(290,55)
-$Description4.Font                = 'Microsoft Sans Serif,11'
-$Description4.ForeColor = [System.Drawing.Color]::Blue
-
-
-$Btnstart = New-object System.Windows.Forms.Button 
-$Btnstart.text= "Bevestigen"
-$Btnstart.location = "50,540" 
-$Btnstart.size = "150,30"  
-$BtnStart.BackColor = 'green'
-$BtnStart.ForeColor = 'white'
-$Btnstart.Add_Click({ overzichttaken "wissen" }) 
-$Btnstart.Enabled= $false
-$Btnstart.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Bevestig je keuze en ga door naar het overzicht." )
-})
-
-$Btnescape = New-object System.Windows.Forms.Button 
-$Btnescape.text= "Terug"
-$Btnescape.location = "250,540" 
-$Btnescape.size = "150,30"  
-$Btnescape.BackColor = 'red'
-$Btnescape.ForeColor = 'white'
-$Btnescape.DialogResult = [System.Windows.Forms.DialogResult]::cancel
-$form2.cancelbutton = $Btnescape
-$Btnescape.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Ga terug naar het hoofdvenster." )
-})
-
-
-# listbox is in het begin al gedeclareerd.
-$listBox.Location = New-Object System.Drawing.Point(10,55)
-$listBox.Size = New-Object System.Drawing.Size(260,20)
-$listBox.font = New-Object System.Drawing.Font('Microsoft Sans Serif',12)
-$listBox.SelectionMode = 'MultiExtended'
-$listBox.Height = 475
-$listBox.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Selecteer de RPC-nummers waarvan de back-up wordt gemaakt." )
-})
-
-# start knop zichtbaar of niet
-$listbox.add_SelectedIndexChanged(
-     { 
-     if ($listbox.selecteditems.count -gt 0) {
-        $Btnstart.Enabled= $true
-        } else {
-        $Btnstart.Enabled= $false
-        }
-    } )
-
-# Standaard lijst met alle locaties maken, met standaardwaarden
-$lijstlocaties = declarerenlijstlocaties $keuzelocatie 260 10 15
-
-# bij wijzigen van selectie lijstlocaties
-$lijstlocaties.add_SelectedIndexChanged(
-     { 
-     [string]$waarde = $lijstlocaties.selecteditem
-     $keuzelocatie = $waarde.Substring(0,3)
-
-     # nieuwe rpcnrs declareren
-     $global:listBox = lijstrpcnrsaanmaken $keuzelocatie $global:listBox 
-     # startknop niet klikbaar maken
-     $Btnstart.Enabled= $false
-     } ) 
-
-# venster met uitleg over deze taak wordt gedeclareerd. hieronder worden enkele variabelen aangepast aan deze taakvenster
-declareren_uitlegvenster "Uitleg over de taak Wissen." 690 180 430 550 "Hier kunt u bestanden van de geselecteerde RPC-nummers verwijderen.
-Bovenaan kunt u de locatie en daaronder de RPC-nummers die verwijderd moet worden, selecteren.
-
-Om naar het overzicht te gaan waar u het verwijderen kan starten moet u op Bevestigen klikken.
-"
-
-$form2.controls.AddRange(@($lijstlocaties, $listBox, $Btnstart, $Btnescape, $Description3, $Description4, $Global:vraagtekenicoon))
-
-Add-EscapeClose -Form $form2
-
-$null = $form2.ShowDialog()
-    
-$form2.close();
-
-# De hoofdvenster zichtbaar maken
-$form.show()
-} # einde vensterwissen
-
-function vensterverplaatsen {
-# taak verplaatsen van bestanden begint hier
-
-# variabelen
-$keuzelocatie=$global:init["algemeen"]["locatiekeuze"]
-$keuzedoelmaplegen
-
-
-# De hoofdmenu onzichtbaar maken
-$form.Hide()
-
-# venster declareren
-$Form2 = declareren_standaardvenster "Verplaatsen of kopiëren van bestanden" 550 380;
-
-$Description2                     = New-Object system.Windows.Forms.Label
-$Description2.text                = "Bron"
-$Description2.AutoSize            = $false
-$Description2.width               = 150
-$Description2.height              = 50
-$Description2.location            = New-Object System.Drawing.Point(300,120)
-$Description2.Font                = 'Microsoft Sans Serif,11'
-$Description2.ForeColor = [System.Drawing.Color]::Blue
-
-$Description3                     = New-Object system.Windows.Forms.Label
-$Description3.text                = "Doel"
-$Description3.AutoSize            = $false
-$Description3.width               = 150
-$Description3.height              = 50
-$Description3.location            = New-Object System.Drawing.Point(300,170)
-$Description3.Font                = 'Microsoft Sans Serif,11'
-$Description3.ForeColor = [System.Drawing.Color]::Blue
-
-$Description5                     = New-Object system.Windows.Forms.Label
-$Description5.text                = "Locatie"
-$Description5.AutoSize            = $false
-$Description5.width               = 300
-$Description5.height              = 42
-$Description5.Font                = 'Microsoft Sans Serif,11'
-$Description5.location            = New-Object System.Drawing.Point(300,20)
-$Description5.ForeColor = [System.Drawing.Color]::Blue
-
-$Description6                     = New-Object system.Windows.Forms.Label
-$Description6.text                = "Taak"
-$Description6.AutoSize            = $false
-$Description6.width               = 300
-$Description6.height              = 42
-$Description6.Font                = 'Microsoft Sans Serif,11'
-$Description6.location            = New-Object System.Drawing.Point(300,70)
-$Description6.ForeColor = [System.Drawing.Color]::Blue
-
-$Btnstart = New-object System.Windows.Forms.Button 
-$Btnstart.text= "Bevestigen"
-$Btnstart.location = "50,270" 
-$Btnstart.size = "150,30"  
-$BtnStart.BackColor = 'green'
-$BtnStart.ForeColor = 'white'
-$Btnstart.Add_Click({ overzichttaken "verplaatsen" }) 
-$Btnstart.Enabled= $false
-$Btnstart.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Bevestig je keuze en ga door naar het overzicht." )
-})
-
-$Btnescape = New-object System.Windows.Forms.Button 
-$Btnescape.text= "Terug"
-$Btnescape.location = "250,270" 
-$Btnescape.size = "150,30"  
-$Btnescape.BackColor = 'red'
-$Btnescape.ForeColor = 'white'
-$Btnescape.DialogResult = [System.Windows.Forms.DialogResult]::cancel
-$Btnescape.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Ga terug naar het hoofdvenster." )
-})
-$form2.cancelbutton = $Btnescape
-
-# de selectie vd de bron
-$bronselectie                     = New-Object system.Windows.Forms.ComboBox
-$bronselectie.width               = 260
-$bronselectie.autosize            = $true
-$bronselectie.DropDownStyle       = "DropDownList"
-$bronselectie.Font                = 'Microsoft Sans Serif,12'
-$bronselectie.location = "20,120" 
-$bronselectie.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Selecteer het rpc-nummer met de bronbestanden." )
-})
-$bronselectie = lijstrpcnrsaanmaken $keuzelocatie $bronselectie
-
-#  de selectie vd de doel rpc-nummer 
-$doelselectie                     = New-Object system.Windows.Forms.ComboBox
-$doelselectie.width               = 260
-$doelselectie.autosize            = $true
-$doelselectie.DropDownStyle       = "DropDownList"
-$doelselectie.Font                = 'Microsoft Sans Serif,12'
-$doelselectie.location = "20,170" 
-$doelselectie.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Selecteer het rpc-nummer waar de bestanden naar toe moeten." )
-})
-$doelselectie = lijstrpcnrsaanmaken $keuzelocatie $doelselectie
-
-#  de keuze vd taak
-$keuzeoptie1                     = New-Object system.Windows.Forms.ComboBox
-$keuzeoptie1.width               = 260
-$keuzeoptie1.autosize            = $true
-$keuzeoptie1.DropDownStyle       = "DropDownList"
-$keuzeoptie1.Font                = 'Microsoft Sans Serif,12'
-$keuzeoptie1.location = "20,70" 
-[void] $keuzeoptie1.Items.Add("Verplaatsen")
-[void] $keuzeoptie1.Items.Add("Kopiëren")
-$keuzeoptie1.Selectedindex = 0
-$keuzeoptie1.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Selecteer de uit te voeren taak." )
-})
-
-
-$doelselectie.add_SelectedIndexChanged(
-     { 
-    # kijken of dezelfde selectie is gemaakt en zo ja, opheffen
-    if ($doelselectie.selecteditem -eq $bronselectie.selecteditem) { 
-        $doelselectie.selecteditem = $null
-        }
-    # kijken of startknop zichtbaar mag zijn
-    if (($null -ne $doelselectie.selecteditem) -and ($null -ne $bronselectie.selecteditem)) {
-        $Btnstart.Enabled= $true
-        } else {
-        $Btnstart.Enabled= $false
-        }  
-    } )
-
-$bronselectie.add_SelectedIndexChanged(
-     { 
-    # kijken of dezelfde selectie is gemaakt en zo ja, opheffen
-    if ($doelselectie.selecteditem -eq $bronselectie.selecteditem) { 
-        $bronselectie.selecteditem = $null
-        }
-    # kijken of startknop zichtbaar mag zijn
-     if (($null -ne $doelselectie.selecteditem) -and ($null -ne $bronselectie.selecteditem)) {
-        $Btnstart.Enabled= $true
-        } else {
-        $Btnstart.Enabled= $false
-        }  
-    } )
-
-# Standaard lijst met alle locaties maken, met standaardwaarden
-$lijstlocaties = declarerenlijstlocaties $keuzelocatie 260 20 20
-
-
-# bij wijzigen van selectie lijstlocaties
-$lijstlocaties.add_SelectedIndexChanged(
-     { 
-     [string]$waarde = $lijstlocaties.selecteditem
-     $keuzelocatie = $waarde.Substring(0,3)
-
-     # nieuwe rpcnrs declareren
-     $bronselectie = lijstrpcnrsaanmaken $keuzelocatie $bronselectie
-     $doelselectie = lijstrpcnrsaanmaken $keuzelocatie $doelselectie
-
-     # selectie van bron en doel ophefen
-     $doelselectie.selecteditem = $null
-     $bronselectie.selecteditem = $null
-
-     # startknop niet klikbaar maken
-     $Btnstart.Enabled= $false
-     } ) 
-
-$doelmaplegen = New-Object System.Windows.Forms.Checkbox 
-$doelmaplegen.Location = New-Object System.Drawing.Point(20,220)
-$doelmaplegen.Size = New-Object System.Drawing.Size(500,30)
-$doelmaplegen.Text = "Doelmap wissen alvorens het verplaatsen of kopiëren."
-$doelmaplegen.Font = 'Microsoft Sans Serif,12'
-$doelmaplegen.ForeColor = [System.Drawing.Color]::Green
-if ($keuzedoelmaplegen -eq "Ja") {
-    $doelmaplegen.Checked = $true
-    } else {
-    $doelmaplegen.Checked = $false
-    }
-$doelmaplegen.add_MouseHover({
-    $global:tooltip1.SetToolTip($this, "Geef aan of de doelmap geleegd moet worden voor het uitvoeren van de taak." )
-})
-
-# venster met uitleg over deze taak wordt gedeclareerd. hieronder worden enkele variabelen aangepast aan deze taakvenster
-declareren_uitlegvenster "Uitleg over de taak Verplaatsen of kopiëren." 680 280 460 290 "Hier kunt u bestanden van een RPC-nummer verplaatsten of kopiëren naar een andere RPC-nummer.
-
-Geef aan in welke RPC-nummer de bestanden staan, dit is de bron. 
-Dan naar welke RPC-nummer de bestanden worden gekopiëerd, dat is het doel. 
-Eventueel kan de locatie of taak nog worden aangepast.
-
-Als Doelmap legen voor het verplaatsen of kopiëren is aangevinkt zal de inhoud van de doelmap 
-gewist worden voor het verplaatsen of kopiëren.
-
-Om naar het overzicht te gaan waar u het verplaatsen kan starten moet u op Bevestigen klikken."
-
-$form2.controls.AddRange(@($lijstlocaties, $keuzeoptie1, $bronselectie, $doelselectie, $doelmaplegen, $Btnstart, $Btnescape, $Description2, 
-$Description3, $Description4, $Description5, $Description6, $Global:vraagtekenicoon ))
-
-Add-EscapeClose -Form $form2;
-
-$null = $form2.ShowDialog()
-    
-$form2.close();
-
-# De hoofdmvenster zichtbaar maken
-$form.show()
-} # einde vensterverplaatsen
-
-
 function vensterlogbestand {
 
 function bepaaldatumuitlognaam ($invoer)
@@ -3682,21 +3365,46 @@ $form.show()
 function controleerupdate {
 
     param (
-        [switch]$rc
+        [switch]$rc,
+        [switch]$opt
     )
     # controleren of er een update is. Dit gebeurt door de website te controleren op de laatste versie en deze te vergelijken met de huidige versie.
-    # Er wordt alleen parameters doorgegeven die nodig zijn voor deze controle. 
+    # je kunt de parameters -rc en -opt doorgeven om respectievelijk de Release Candidate en de geoptimaliseerde versie te controleren. 
 
 Function vergelijk_versies ($huidigeversie, $updateversie) {
-    # Haal eventuele +rc.x of -rc.x suffixen eruit en bewaar ze
-    $huidigeMain = $huidigeversie -replace '\.rc\.\d+$', ''
-    $updateMain = $updateversie -replace '\.rc\.\d+$', ''
+    
+    # Haal rc-nummer indien aanwezig of de opt-nummer indien aanwezig 
+    # $huidigeRc = $null
+    if ($huidigeversie -match '\.rc\.(\d+)$') { 
+        # Haal eventuele +rc.x of -rc.x suffixen eruit
+        $huidigeMain = $huidigeversie -replace '\.rc\.\d+$', ''
+        $huidigeRc = [int]$Matches[1] 
+        $huidigetype = "rc"
+    } elseif ($huidigeversie -match '\.opt\.(\d+)$') {
+        # Haal eventuele +rc.x of -rc.x suffixen eruit
+        $huidigeMain = $huidigeversie -replace '\.opt\.\d+$', ''
+        $huidigeRc = [int]$Matches[1]
+        $huidigetype = "opt"
+    } else {
+        $huidigeRc = $null
+        $huidigeMain = $huidigeversie
+        $huidigetype = "def"
+    }
 
-    # Haal rc-nummer indien aanwezig
-    $huidigeRc = $null
-    if ($huidigeversie -match '\.rc\.(\d+)$') { $huidigeRc = [int]$Matches[1] }
     $updateRc = $null
-    if ($updateversie -match '\.rc\.(\d+)$') { $updateRc = [int]$Matches[1] }
+    if ($updateversie -match '\.rc\.(\d+)$') { 
+        $updateMain = $updateversie -replace '\.rc\.\d+$', ''
+        $updateRc = [int]$Matches[1] 
+        $updateType = "rc"
+    } elseif ($updateversie -match '\.opt\.(\d+)$') {
+        $updateMain = $updateversie -replace '\.opt\.\d+$', ''
+        $updateRc = [int]$Matches[1]
+        $updateType = "opt"
+    } else {
+        $updateMain = $updateversie 
+        $updateRc = $null
+        $updateType = "def"
+    }
 
     # Split de hoofdversies in onderdelen
     $huidigeDeel = $huidigeMain -split '\.'
@@ -3715,14 +3423,24 @@ Function vergelijk_versies ($huidigeversie, $updateversie) {
 
     # Vergelijk RC's indien hoofdversies gelijk zijn
     if ($null -ne $huidigeRc -and $null -ne $updateRc) {
+        if  ($huidigetype -eq "opt" -and $updateType -eq "rc") {
+            # Opties zijn altijd hoger dan release candidates
+            return 1
+        } elseif ($huidigetype -eq "rc" -and $updateType -eq "opt") {
+            return -1
+        }
         if ($huidigeRc -lt $updateRc) { return -1 }
         elseif ($huidigeRc -gt $updateRc) { return 1 }
         else { return 0 }
     } elseif ($null -ne $huidigeRc -and $null -eq $updateRc) {
-        # Release Candidate is altijd lager dan een definitieve release
-        return -1
+        # Release Candidate is altijd lager dan een definitieve release en een optionele release is hoger dan een release candidate of definitieve release.
+        if ($huidigetype -eq "opt") { return 1 }
+        else { return -1 }  
+        
     } elseif ($null -eq $huidigeRc -and $null -ne $updateRc) {
-        return 1
+        if ($updateType -eq "opt") { return -1 } # Huidige versie is lager
+        else { return 1 } # Huidige versie is hoger
+        
     }
 
     return 0  # Versies zijn gelijk
@@ -3730,8 +3448,6 @@ Function vergelijk_versies ($huidigeversie, $updateversie) {
 
 # Hier begint function controleerupdate **************************************
 
-# standaard tekst voor foutmelding bij deze functie. Deze wordt aangevuld met de specifieke foutmelding.
-$foutmeldingbegin = "Controle op updates is gestart : `n"
 # huidige versie van het programma
 $huidigeversie = $global:programma.versie
 # bepalen programma naam tbv doorzoeken website naar laatste versie
@@ -3744,6 +3460,8 @@ $updateto = "0.0.0"
 $url = $global:programma.github 
 if ($rc) {
     $url = -join ($url,"prerelease")
+} elseif ($opt) {
+    $url = -join ($url,"optional")
 } elseif ("release","rc" -contains($global:programma.mode)) {
     $url = -join ($url,"release")
 } else {
@@ -3755,7 +3473,7 @@ try {
         $response = Invoke-RestMethod -Uri $url -Headers @{ "User-Agent" = "PowerShell" }
     } 
 catch {
-        $melding = -join ($foutmeldingbegin, "Het is niet gelukt om verbinding te maken met de website!
+        $melding = -join ("Het is niet gelukt om verbinding te maken met de website!
 Neem contact op met de eigenaar van $url"  ) 
         $fout = $true
         return [PSCustomObject]@{
@@ -3776,7 +3494,7 @@ foreach ($item in $response) {
             # controleer of het bestand de juiste format heeft.
             if ($bestnaam -match "$programmanaam") {
                 # conroleer of het bestand de juiste versieformat heeft.
-                if (( $bestnaam -match "_\d+\.\d+\.\d+\.zip$") -or ( $bestnaam -match "_\d+\.\d+\.\d+\.rc\.\d+\.zip$") ){
+                if (( $bestnaam -match "_\d+\.\d+\.\d+\.zip$") -or ( $bestnaam -match "_\d+\.\d+\.\d+\.rc\.\d+\.zip$") -or ( $bestnaam -match "_\d+\.\d+\.\d+\.opt\.\d+\.zip$") ){
 
                     # bepaal laatste versie van het script
                     # versiemetzip is de versie met .zip in de naam.
@@ -3784,30 +3502,47 @@ foreach ($item in $response) {
                     # de positie van de laatste punt in de versie bepalen
                     $positiepunt = $versiemetzip.LastIndexOf(".")
                     # updateto is alleen de versie zonder .zip. Dit is de versie die we willen vergelijken met de huidige versie.
-                    $updateto = $versiemetzip.Substring(0, $positiepunt) 
-                    # tedownloadebestand is de naam van het bestand dat gedownload moet worden
-                    $tedownloadenbestand = $item.download_url
-
-                    break # we zoeken maar 1 bestand, dus na de eerste gevonden versie stoppen met zoeken
+                    # Daarom de substring-functie gebruiken om de .zip te verwijderen. Zie '$updateto =' en '$tempversie =' hieronder.
+                    $gevondenversie = $versiemetzip.Substring(0, $positiepunt)
+                    
+                    $resultaat = vergelijk_versies $updateto $gevondenversie
+                    if ($resultaat -lt 0) {
+                        if ($opt) {
+                            if ($gevondenversie.contains($huidigeversie)) {
+                            # write-host "De volgende update is hoger dan de vorige update : $updateto"
+                            $updateto = $gevondenversie
+                            # tedownloadebestand is de naam van het bestand dat gedownload moet worden
+                            $tedownloadenbestand = $item.download_url    
+                            }
+                        } else {
+                            # write-host "De volgende update is hoger dan de vorige update : $updateto"
+                            $updateto = $gevondenversie
+                            # tedownloadebestand is de naam van het bestand dat gedownload moet worden
+                            $tedownloadenbestand = $item.download_url
+                        } # einde if opt ... else...
+                        } # einde if ($resultaat -lt 0)
+                                        
+                    # break # we zoeken niet meer naar 1 bestand, dus geen break hier
                 } # einde controle bestnaam met versieformat
             } # einde controle bestnaam met programmanaam                     
         } # einde if item.type = file
     } # einde foreach loop
 
-# Als er geen update is gevonden, melding geven en loggen
+# hier aangekomen is alles goed gegaan
+$fout = $false
+# Als er geen update is gevonden, melding geven over URL. Dit kan handig zijn als het om een release versie gaat.
 if ($updateto -eq "0.0.0") {
-        $fout = $true
-        $melding = -join ($foutmeldingbegin, "Er is geen update gevonden in de GitHub repository: $url
-Neem contact op met de eigenaar van $url"  ) 
+        # geen echte foutmelding. de map met updates is gewoon leeg of, bij optionele updates, geen versie gevonden gelijk aan huidige versie.
+        $melding = -join ("Er is geen update beschikbaar in de GitHub repository: $url"  ) 
         # het volgende is niet nodig want de return wordt gedaan na de else...
         return [PSCustomObject]@{
         tedownloadenbestand = ""
-        updateto = ""
+        updateto = "niet_gevonden"
         fout = $fout
         melding = $melding
         }
     } else {
-    $fout = $false
+    
     # vergelijken van de huidige versie met de update versie
     $resultaat = vergelijk_versies $huidigeversie $updateto
     if ($resultaat -eq 0) {
@@ -3903,29 +3638,36 @@ catch {
     } 
  }
 
-# Info geven
-write-host "Controleren op een update. " -NoNewline
+
 
 # function controleerupdate uitvoeren en resultaat in variabele plaatsen. 
 # Hier kiezen om de standaard release of de release candidate te checken.
 if ($forceerupdate -eq "rc") {
+    write-host "Controleren op een release candidate. " -NoNewline
     $resultaatcontrole = controleerupdate -rc
+    } elseif ($forceerupdate -eq "opt") {
+    write-host "Controleren op een optionele update. " -NoNewline
+    $resultaatcontrole = controleerupdate -opt
     } else {
+    write-host "Controleren op een update. " -NoNewline
     $resultaatcontrole = controleerupdate 
     }
 
 if ($resultaatcontrole.fout) {
     # er is een fout opgetreden bij het controleren op een update. De foutmelding wordt hier gelogd en weergegeven.
-    Meldingnaarlogbestand -meldtekst $resultaatcontrole.melding
+    $melding = -join ($foutmeldingbegin, $resultaatcontrole.melding )
+    Meldingnaarlogbestand -meldtekst $melding
     write-host $resultaatcontrole.melding -f Red
     Start-Sleep -Seconds 8
     return
-} elseif (($resultaatcontrole.updateto -eq "gelijk") -or ($resultaatcontrole.updateto -eq "hoger")) {
+} elseif (($resultaatcontrole.updateto -eq "gelijk") -or ($resultaatcontrole.updateto -eq "hoger") -or ($resultaatcontrole.updateto -eq "niet_gevonden")) {
     # er is geen update nodig, omdat de huidige versie gelijk is aan de update versie. Melding loggen en weergeven.
     write-host $resultaatcontrole.melding 
-    # $melding = -join ("Controle op een update:","`r`n",$resultaatcontrole.melding )
-    # Meldingnaarlogbestand -meldtekst $melding -type "MEDEDELING"
-    #Start-Sleep -Seconds 3
+    # Bij een handmatige update of als Github-map leeg is (of bij optionele update, geen match met huidige versie), dit ook loggen. Dit kan betekenen dat er een probleem is.
+    if (($forceerupdate -eq "Nee") -or ($resultaatcontrole.updateto -eq "niet_gevonden")) {
+        $melding = -join ($foutmeldingbegin, $resultaatcontrole.melding )
+        Meldingnaarlogbestand -meldtekst $melding
+    }
     return
 } 
 
@@ -3935,6 +3677,7 @@ $updateto = $resultaatcontrole.updateto
 
 # Hier aangekomen dan is er een update beschikbaar.
 write-host "`nProgramma wordt geupdatet naar versie $updateto " -f Green
+# write-host "Het updatebestand $tedownloadenbestand wordt gedownload van Github. " -f Green
 
 # downloaden zip_download van Github en foutmeldingen opvangen
 $error.clear()
@@ -3976,6 +3719,8 @@ Neem contact op met de eigenaar van $url")
 $error.clear()
 try {
     Expand-Archive -Path "$zip_download" -DestinationPath "$startmap" -Force -ErrorAction Stop
+    # onderstaande code is een test. weer weghalen als het goed werkt.
+    # write-host "De update wordt uitgevoerd. Dit kan enkele minuten duren."
 }
 catch {
     # foutmelding weergeven en stoppen
@@ -5752,6 +5497,199 @@ function Start-Pwsh7 {
         
 }
 
+Function Keuzeupdate {
+# Functie die de gebruiker de keuze geeft om een update uit te voeren of niet.
+# De hoofdmenu onzichtbaar maken
+$form.Hide()
+
+# venster declareren
+$Form2 = declareren_standaardvenster "Programma updaten" 600 250
+
+$Description1                     = New-Object system.Windows.Forms.Label
+$Description1.text                = "Kies hieronder welke update u wilt uitvoeren en druk op Bevestigen."
+$Description1.AutoSize            = $false
+$Description1.width               = 500
+$Description1.height              = 30
+$Description1.location            = New-Object System.Drawing.Point(40,20)
+$Description1.Font                = 'Microsoft Sans Serif,11'
+$Description1.ForeColor = [System.Drawing.Color]::Blue
+
+$Btnaccept = New-object System.Windows.Forms.Button 
+$Btnaccept.text= "Bevestigen"
+$Btnaccept.location = "50,160" 
+$Btnaccept.size = "150,30"  
+$Btnaccept.BackColor = 'green'
+$Btnaccept.ForeColor = 'white'
+# $Btnaccept.DialogResult = [System.Windows.Forms.DialogResult]::yes
+$Btnaccept.add_MouseHover({
+    $global:tooltip1.SetToolTip($this, "Bevestig de gekozen update en ga naar de volgende stap." )
+})
+
+$Btnescape = New-object System.Windows.Forms.Button 
+$Btnescape.text= "Terug"
+$Btnescape.location = "240,160" 
+$Btnescape.size = "150,30"  
+$Btnescape.BackColor = 'red'
+$Btnescape.ForeColor = 'white'
+$Btnescape.DialogResult = [System.Windows.Forms.DialogResult]::cancel
+$Btnescape.add_MouseHover({
+    $global:tooltip1.SetToolTip($this, "Ga terug naar het hoofdvenster." )
+})
+
+$Btnaccept.add_Click({
+   
+    if ($optioneleupdate.Checked) {
+        # Optionele update uitvoeren
+        $resultaatcontrole = controleerupdate -opt
+    } elseif ($releaseupdate.Checked) {
+        # Release update uitvoeren
+        $resultaatcontrole = controleerupdate -rc
+    } else {
+        # Standaard update uitvoeren
+        $resultaatcontrole = controleerupdate
+    } 
+    
+    if ($resultaatcontrole.fout) {
+        # er is een fout opgetreden bij het controleren op een update. De foutmelding wordt gelogd en weergegeven.
+        Meldingnaarlogbestand -meldtekst $resultaatcontrole.melding
+        $melding = -join ("`r`n", $resultaatcontrole.melding)
+        $null = venstermetvraag -titel "Fout tijdens de controle op een update" -vraag $melding -knopok "OK" 
+
+        } elseif (($resultaatcontrole.updateto -eq "gelijk") -or ($resultaatcontrole.updateto -eq "hoger") -or ($resultaatcontrole.updateto -eq "niet_gevonden")) {
+
+        if ($optioneleupdate.Checked) {
+        $melding= "`r`nEr is geen optionele update beschikbaar voor deze versie.`r`nMogelijk is er een standaard of release candidate update beschikbaar."
+        } elseif ($releaseupdate.Checked) {
+        $melding= "`r`nEr is geen Release candidate beschikbaar voor deze versie.`r`nMogelijk is er een standaard of optionele update beschikbaar."
+        } else {
+        $melding= "`r`nEr is geen update beschikbaar voor deze versie.`r`nMogelijk is er een release candidate of optionele update beschikbaar."
+        # Bij ee nstandaard update moet d emap in Github een bestand hebben. Dus dit loggen als het niet zo is.
+        if ($resultaatcontrole.updateto -eq "niet_gevonden") {
+            Meldingnaarlogbestand -meldtekst $resultaatcontrole.melding
+        }
+        } 
+
+        $null = venstermetvraag -titel "Er is geen update beschikbaar" -vraag $melding -knopok "OK" 
+
+        } else {
+        $nieuweversie = $resultaatcontrole.updateto
+        $result = venstermetvraag -titel "Update installeren?" -vraag "
+Een nieuwe versie van het programma is beschikbaar.
+Weet je zeker dat je versie $nieuweversie wilt installeren?
+Het programma zal opnieuw opgestart worden." -knopok "Ja" -knopterug "Nee"
+        if ($result -eq 'OK') {
+            # instellen dat het programma gaat updaten na herstart
+            if ($optioneleupdate.Checked) {
+                $global:init["uitvoerennaopstarten"]["forceerupdate"] = "opt"
+            } elseif ($releaseupdate.Checked) {
+                $global:init["uitvoerennaopstarten"]["forceerupdate"] = "rc"
+            } else {
+                $global:init["uitvoerennaopstarten"]["forceerupdate"] = "Ja"
+            }
+            
+            Bewareninstellingen
+            # huidige proces vh programma afsluiten
+            $form2.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+            $form.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+            # opnieuw opstarten
+            $pwsh7_locatie = (Get-Command pwsh).Source
+            Start-Pwsh7 $pwsh7_locatie
+            # return
+        }
+    } # einde if ($resultaatcontrole.fout) ... elseif ..ese .
+}) # einde $Btnaccept.add_Click
+
+$standaardupdate = New-Object System.Windows.Forms.radiobutton 
+$standaardupdate.Location = New-Object System.Drawing.Point(50,60)
+$standaardupdate.Size = New-Object System.Drawing.Size(300,30)
+$standaardupdate.Text = "Standaard update uitvoeren."
+$standaardupdate.Font = 'Microsoft Sans Serif,11'
+$standaardupdate.ForeColor = [System.Drawing.Color]::green
+$standaardupdate.Checked = $true
+$standaardupdate.add_MouseHover({
+    $global:tooltip1.SetToolTip($this, "Controleer of er een standaardupdate beschikbaar is." )
+})
+
+
+$releaseupdate = New-Object System.Windows.Forms.radiobutton 
+$releaseupdate.Location = New-Object System.Drawing.Point(50,90)
+$releaseupdate.Size = New-Object System.Drawing.Size(300,30)
+$releaseupdate.Text = "Release update uitvoeren."
+$releaseupdate.Font = 'Microsoft Sans Serif,11'
+$releaseupdate.ForeColor = [System.Drawing.Color]::green
+$releaseupdate.add_MouseHover({
+    $global:tooltip1.SetToolTip($this, "Controleer of er een releaseupdate beschikbaar is." )
+})
+
+
+$optioneleupdate = New-Object System.Windows.Forms.radiobutton 
+$optioneleupdate.Location = New-Object System.Drawing.Point(50,120)
+$optioneleupdate.Size = New-Object System.Drawing.Size(300,30)
+$optioneleupdate.Text = "Optionele update uitvoeren."
+$optioneleupdate.Font = 'Microsoft Sans Serif,11'
+$optioneleupdate.ForeColor = [System.Drawing.Color]::green
+$optioneleupdate.add_MouseHover({
+    $global:tooltip1.SetToolTip($this, "Controleer of er een optionele update beschikbaar is." )
+})
+
+
+# venster met uitleg over deze taak wordt gedeclareerd. hieronder worden enkele variabelen aangepast aan deze taakvenster
+declareren_uitlegvenster "Uitleg over het venster Updaten." 680 300 550 160 "
+Kies welke update u wilt uitvoeren en klik op Bevestigen.
+Het programma zal controleren of er een update beschikbaar is en 
+dan de keuze geven om deze installeren.
+
+Klik op Terug om naar het hoofdvenster te gaan.
+" 
+
+$Form2.Controls.AddRange(@($Global:vraagtekenicoon, $Description1, $Btnaccept, $Btnescape, $standaardupdate, $releaseupdate, $optioneleupdate))
+
+Add-EscapeClose -Form $form2
+
+# openen venster
+$result = $form2.ShowDialog()
+
+# De hoofdmenu zichtbaar maken
+$form.show()
+} # einde function Keuzeupdate
+
+function venster_werkinuitvoering ($koptekst,$infotekst) {
+# deze functie wordt nog nergens gebruikt!
+
+$global:Form_inuitvoering  = declareren_standaardvenster "Werk in uitvoering" 450 180
+
+if (!($null -eq $koptekst )) {
+$inuitvoeringtekst                     = New-Object system.Windows.Forms.Label
+$inuitvoeringtekst.text                = $koptekst
+$inuitvoeringtekst.AutoSize            = $false
+$inuitvoeringtekst.width               = 300
+$inuitvoeringtekst.height              = 30
+$inuitvoeringtekst.location            = New-Object System.Drawing.Point(20,15)
+$inuitvoeringtekst.Font                = 'Microsoft Sans Serif,12'
+$inuitvoeringtekst.ForeColor = [System.Drawing.Color]::Blue
+$global:Form_inuitvoering.Controls.Add($inuitvoeringtekst)
+}
+
+if (!($null -eq $infotekst )) {
+$inuitvoeringinfo                     = New-Object system.Windows.Forms.Label
+$inuitvoeringinfo.text                = $infotekst
+$inuitvoeringinfo.AutoSize            = $false
+$inuitvoeringinfo.width               = 400
+$inuitvoeringinfo.height              = 100
+$inuitvoeringinfo.location            = New-Object System.Drawing.Point(20,50)
+$inuitvoeringinfo.Font                = 'Microsoft Sans Serif,12'
+$inuitvoeringinfo.ForeColor = [System.Drawing.Color]::Blue
+$global:Form_inuitvoering.Controls.Add($inuitvoeringinfo)
+}
+
+$global:Form_inuitvoering.Show()
+}
+
+function sluiten_werkinuitvoering {
+# deze functie wordt nog nergens gebruikt!
+
+$global:Form_inuitvoering.Dispose()
+}
 
 <# ---------------------      Start programma ---------------------------------------------------------------
 
@@ -5874,7 +5812,11 @@ if (Get-Module Pnp.PowerShell -ListAvailable | Where-Object { $_.Version -ge [ve
 # dan verbinden ......
 Write-Host "Verbinden met SharePoint. Mogelijk moet u zich aanmelden via een inlogvenster." -f Yellow
 Write-Host "Een moment geduld a.u.b." -f Yellow
-$null = VerbindmetSharePoint;
+
+# Testen of aanmelden hier al nodig is! Voorlopig is de volgende regel uitgeschakeld. Aanmelden gebeurt nu bij het starten van een taak.
+# venster_werkinuitvoering -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
+# $null = VerbindmetSharePoint;
+# sluiten_werkinuitvoering
 
 #Overige controles en tijdelijke taken uitvoeren
 write-host "Controleren of bestanden moeten worden opgeschoond of hersteld."
@@ -6072,77 +6014,8 @@ $Button8.BackgroundImage          = [System.Drawing.Image]::FromFile("$icoontjes
 $Button8.BackgroundImageLayout    = 'Zoom'
 $Button8.visible                  = $false # deze knop is alleen zichtbaar als $subtaken = $true
 $Button8.Add_Click({ 
-     # function controleerupdate uitvoeren en resultaat in variabele plaatsen
-    $resultaatcontrole = controleerupdate 
-    if ($resultaatcontrole.fout) {
-        # er is een fout opgetreden bij het controleren op een update. De foutmelding wordt gelogd en weergegeven.
-        Meldingnaarlogbestand -meldtekst $resultaatcontrole.melding
-        $null = venstermetvraag -titel "Fout tijdens de controle op een update" -vraag "
-Er is iets mis gegaan bij het uitvoeren van de controle op een update.
-Controleer het logboek voor meer informatie over de foutmelding." -knopok "OK" 
-
-        } elseif (($resultaatcontrole.updateto -eq "gelijk") -or ($resultaatcontrole.updateto -eq "hoger")) {
-        $controleoprc = venstermetvraag -titel "Geen update gevonden" -vraag "
-Het programma heeft de laatste versie geïnstalleerd.
-Wilt u controleren of er een 'Release Candidate' beschikbaar is?" -knopok "Ja" -knopterug "Nee"
-
-        # Als er op Ja is geklikt controleren op release candidate versie
-        if ($controleoprc -eq 'OK') {
-            # opnieuw controleren maar nu op een rc-versie.
-            $resultaatcontrole = controleerupdate -rc
-            if ($resultaatcontrole.fout) {
-                Meldingnaarlogbestand -meldtekst $resultaatcontrole.melding
-                $null = venstermetvraag -titel "Fout tijdens de controle op een 'Release Candidate'" -vraag "
-Er is iets mis gegaan bij het uitvoeren van de controle op een update.
-Controleer het logboek voor meer informatie over de foutmelding." -knopok "OK" 
-
-            } elseif (($resultaatcontrole.updateto -eq "gelijk") -or ($resultaatcontrole.updateto -eq "hoger")) {   
-                $null = venstermetvraag -titel "Geen 'Release Candidate' gevonden" -vraag "
-Er is geen 'Release Candidate' gevonden.
-Het programma is helemaal up to date." -knopok "OK" 
-
-            } else {
-            $nieuweversie = $resultaatcontrole.updateto
-            $result = venstermetvraag -titel "'Release Candidate' installeren?" -vraag "
-Een 'Release Candidate' van het programma is beschikbaar.
-Weet je zeker dat je versie $nieuweversie wilt installeren?
-Het programma zal opnieuw opgestart worden." -knopok "Ja" -knopterug "Nee"
-
-            if ($result -eq 'OK') {
-            # instellen dat het programma gaat updaten na herstart en een rc-versie installeert.
-            $global:init["uitvoerennaopstarten"]["forceerupdate"] = "rc"
-            Bewareninstellingen
-            # huidige proces vh programma afsluiten
-            $form.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-
-            # opnieuw opstarten
-            $pwsh7_locatie = (Get-Command pwsh).Source
-            Start-Pwsh7 $pwsh7_locatie
-            # return
-            }
-            } # einde if ($resultaatcontrole.fout) .. elseif .. else ..
-
-        } # einde if ($controleoprc -eq 'OK')
-
-        } else {
-        $nieuweversie = $resultaatcontrole.updateto
-        $result = venstermetvraag -titel "Update installeren?" -vraag "
-Een nieuwe versie van het programma is beschikbaar.
-Weet je zeker dat je versie $nieuweversie wilt installeren?
-Het programma zal opnieuw opgestart worden." -knopok "Ja" -knopterug "Nee"
-        if ($result -eq 'OK') {
-            # instellen dat het programma gaat updaten na herstart
-            $global:init["uitvoerennaopstarten"]["forceerupdate"] = "Ja"
-            Bewareninstellingen
-            # huidige proces vh programma afsluiten
-            $form.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-
-            # opnieuw opstarten
-            $pwsh7_locatie = (Get-Command pwsh).Source
-            Start-Pwsh7 $pwsh7_locatie
-            # return
-        }
-    } # einde if ($resultaatcontrole.fout) ... elseif ..ese .
+    # function Keuzeupdate uitvoeren
+    Keuzeupdate;
     
  })
 $Button8.add_MouseHover({
@@ -6159,14 +6032,18 @@ $Button7.BackgroundImage         = [System.Drawing.Image]::FromFile("$icoontjesm
 $Button7.BackgroundImageLayout   = 'Zoom'
 
 $Button7.Add_Click({ 
-    # $result = programmaafsluiten
-    $result = venstermetvraag -titel "Stoppen?" -vraag "`r`nWilt u het programma stoppen?" -knopok "Stoppen" -knopterug "Terug"
+   
+    $form.DialogResult = [System.Windows.Forms.DialogResult]::cancel
+    <#>
+    $result = venstermetvraag -titel "Stoppen?" -vraag "`r`nWilt u het programma stoppen?" -knopok "Ja" -knopterug "Nee, ga terug"
 
     if ($result -eq 'OK') {
         # programma sluiten
         $form.DialogResult = [System.Windows.Forms.DialogResult]::cancel
         # return
-        } 
+        }
+    #>
+
     })
 $Button7.add_MouseHover({
     $global:tooltip1.SetToolTip($this, "Het programma afsluiten." )

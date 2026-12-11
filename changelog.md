@@ -10,8 +10,11 @@ Alle belangrijke wijzigingen in **Beherenbestanden.ps1** worden hieronder bijgeh
 - Probleem opgelost waarbij bij het uitvoeren van de taak opschonen een foutmelding werd gegeven als een index werd overschreven.
 
 ### Overige wijzigingen
-- Code geoptimaliseerd.
-- Tekstuele verbeteringen doorgevoerd.
+- Updateproces geoptimaliseerd: minder foutmeldingen en mogelijkheid om optionele updates uit te voeren.
+- Aanmelden bij SharePoint gebeurt niet meer bij start van het programma maar bij het starten van een taak. 
+- Knop om het programma af te sluiten stopt het programma direct.
+- Code geoptimaliseerd en tekstuele verbeteringen doorgevoerd.
+- Verbinden met SharePoint bij uitvoeren van een taak i.p.v. bij start programma.
 
 ## [5.0.1] - 2026-11-26
 
