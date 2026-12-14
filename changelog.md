@@ -11,10 +11,9 @@ Alle belangrijke wijzigingen in **Beherenbestanden.ps1** worden hieronder bijgeh
 
 ### Overige wijzigingen
 - Updateproces geoptimaliseerd: minder foutmeldingen en mogelijkheid om optionele updates uit te voeren.
-- Aanmelden bij SharePoint gebeurt niet meer bij start van het programma maar bij het starten van een taak. 
 - Knop om het programma af te sluiten stopt het programma direct.
 - Code geoptimaliseerd en tekstuele verbeteringen doorgevoerd.
-- Verbinden met SharePoint bij uitvoeren van een taak i.p.v. bij start programma.
+- Pop-up venster met info verschijnt bij het verbinden met SharePoint.
 
 ## [5.0.1] - 2026-11-26
 

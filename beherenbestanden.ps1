@@ -42,7 +42,7 @@ $logmap = -join ("$startmap","\","log")
 
 $global:programma = @{
     versie = '5.0.2'
-    extralabel = '199.261211' # buildnummer + datum + eventuele branch
+    extralabel = '199.261214' # buildnummer + datum + eventuele branch
     mode = 'alpha' # alpha, beta, rc of release. Afhankelijk van welke fase je zit of wat je wil testen.
     naam = 'Beherenbestanden'
     github = "https://api.github.com/repos/examencentrumtcr/beherenbestanden/contents/"
@@ -1117,7 +1117,7 @@ param (
         return $true
     }
     catch {
-        venster_werkinuitvoering -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
+        venster_werkinuitvoering -titel 'Verbinden met SharePoint' -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
         $form.hide()
         $controle = VerbindmetSharePoint
         sluiten_werkinuitvoering
@@ -3508,7 +3508,9 @@ foreach ($item in $response) {
                     $resultaat = vergelijk_versies $updateto $gevondenversie
                     if ($resultaat -lt 0) {
                         if ($opt) {
-                            if ($gevondenversie.contains($huidigeversie)) {
+                            # Van de huidige versie alleen de 1e 3 getallen nemen.
+                            $basisVersie = $huidigeversie -replace '^(\d+\.\d+\.\d+).*', '$1'
+                            if ($gevondenversie.contains($basisVersie)) {
                             # write-host "De volgende update is hoger dan de vorige update : $updateto"
                             $updateto = $gevondenversie
                             # tedownloadebestand is de naam van het bestand dat gedownload moet worden
@@ -5503,7 +5505,7 @@ Function Keuzeupdate {
 $form.Hide()
 
 # venster declareren
-$Form2 = declareren_standaardvenster "Programma updaten" 600 250
+$Form2 = declareren_standaardvenster "Programma updaten" 600 320
 
 $Description1                     = New-Object system.Windows.Forms.Label
 $Description1.text                = "Kies hieronder welke update u wilt uitvoeren en druk op Bevestigen."
@@ -5516,7 +5518,7 @@ $Description1.ForeColor = [System.Drawing.Color]::Blue
 
 $Btnaccept = New-object System.Windows.Forms.Button 
 $Btnaccept.text= "Bevestigen"
-$Btnaccept.location = "50,160" 
+$Btnaccept.location = "50,220" 
 $Btnaccept.size = "150,30"  
 $Btnaccept.BackColor = 'green'
 $Btnaccept.ForeColor = 'white'
@@ -5527,7 +5529,7 @@ $Btnaccept.add_MouseHover({
 
 $Btnescape = New-object System.Windows.Forms.Button 
 $Btnescape.text= "Terug"
-$Btnescape.location = "240,160" 
+$Btnescape.location = "240,220" 
 $Btnescape.size = "150,30"  
 $Btnescape.BackColor = 'red'
 $Btnescape.ForeColor = 'white'
@@ -5600,9 +5602,9 @@ Het programma zal opnieuw opgestart worden." -knopok "Ja" -knopterug "Nee"
 }) # einde $Btnaccept.add_Click
 
 $standaardupdate = New-Object System.Windows.Forms.radiobutton 
-$standaardupdate.Location = New-Object System.Drawing.Point(50,60)
-$standaardupdate.Size = New-Object System.Drawing.Size(300,30)
-$standaardupdate.Text = "Standaard update uitvoeren."
+$standaardupdate.Location = New-Object System.Drawing.Point(50,50)
+$standaardupdate.Size = New-Object System.Drawing.Size(520,50)
+$standaardupdate.Text = "Standaard update uitvoeren. Update naar de volgende versie. Kan automatisch worden uitgevoerd. "
 $standaardupdate.Font = 'Microsoft Sans Serif,11'
 $standaardupdate.ForeColor = [System.Drawing.Color]::green
 $standaardupdate.Checked = $true
@@ -5612,9 +5614,9 @@ $standaardupdate.add_MouseHover({
 
 
 $releaseupdate = New-Object System.Windows.Forms.radiobutton 
-$releaseupdate.Location = New-Object System.Drawing.Point(50,90)
-$releaseupdate.Size = New-Object System.Drawing.Size(300,30)
-$releaseupdate.Text = "Release update uitvoeren."
+$releaseupdate.Location = New-Object System.Drawing.Point(50,100)
+$releaseupdate.Size = New-Object System.Drawing.Size(520,50)
+$releaseupdate.Text = "Release update uitvoeren. Test de volgende versie en help het projectteam met aanbevelingen. "
 $releaseupdate.Font = 'Microsoft Sans Serif,11'
 $releaseupdate.ForeColor = [System.Drawing.Color]::green
 $releaseupdate.add_MouseHover({
@@ -5623,9 +5625,9 @@ $releaseupdate.add_MouseHover({
 
 
 $optioneleupdate = New-Object System.Windows.Forms.radiobutton 
-$optioneleupdate.Location = New-Object System.Drawing.Point(50,120)
-$optioneleupdate.Size = New-Object System.Drawing.Size(300,30)
-$optioneleupdate.Text = "Optionele update uitvoeren."
+$optioneleupdate.Location = New-Object System.Drawing.Point(50,150)
+$optioneleupdate.Size = New-Object System.Drawing.Size(520,50)
+$optioneleupdate.Text = "Optionele update uitvoeren. Installeer een optionele update om een specifieke probleem op te lossen. "
 $optioneleupdate.Font = 'Microsoft Sans Serif,11'
 $optioneleupdate.ForeColor = [System.Drawing.Color]::green
 $optioneleupdate.add_MouseHover({
@@ -5634,7 +5636,7 @@ $optioneleupdate.add_MouseHover({
 
 
 # venster met uitleg over deze taak wordt gedeclareerd. hieronder worden enkele variabelen aangepast aan deze taakvenster
-declareren_uitlegvenster "Uitleg over het venster Updaten." 680 300 550 160 "
+declareren_uitlegvenster "Uitleg over het venster Updaten." 680 300 550 220 "
 Kies welke update u wilt uitvoeren en klik op Bevestigen.
 Het programma zal controleren of er een update beschikbaar is en 
 dan de keuze geven om deze installeren.
@@ -5653,16 +5655,20 @@ $result = $form2.ShowDialog()
 $form.show()
 } # einde function Keuzeupdate
 
-function venster_werkinuitvoering ($koptekst,$infotekst) {
+function venster_werkinuitvoering  {
 # deze functie wordt nog nergens gebruikt!
-
-$global:Form_inuitvoering  = declareren_standaardvenster "Werk in uitvoering" 450 180
+param (
+    [string]$titel = 'Werk in uitvoering',
+    [string]$koptekst = 'Werk in uitvoering',
+    [string]$infotekst = 'Een moment geduld a.u.b.'
+)
+$global:Form_inuitvoering  = declareren_standaardvenster $titel 450 180
 
 if (!($null -eq $koptekst )) {
 $inuitvoeringtekst                     = New-Object system.Windows.Forms.Label
 $inuitvoeringtekst.text                = $koptekst
 $inuitvoeringtekst.AutoSize            = $false
-$inuitvoeringtekst.width               = 300
+$inuitvoeringtekst.width               = 400
 $inuitvoeringtekst.height              = 30
 $inuitvoeringtekst.location            = New-Object System.Drawing.Point(20,15)
 $inuitvoeringtekst.Font                = 'Microsoft Sans Serif,12'
@@ -5682,6 +5688,7 @@ $inuitvoeringinfo.ForeColor = [System.Drawing.Color]::Blue
 $global:Form_inuitvoering.Controls.Add($inuitvoeringinfo)
 }
 
+Start-Sleep -Milliseconds 200
 $global:Form_inuitvoering.Show()
 }
 
@@ -5814,9 +5821,9 @@ Write-Host "Verbinden met SharePoint. Mogelijk moet u zich aanmelden via een inl
 Write-Host "Een moment geduld a.u.b." -f Yellow
 
 # Testen of aanmelden hier al nodig is! Voorlopig is de volgende regel uitgeschakeld. Aanmelden gebeurt nu bij het starten van een taak.
-# venster_werkinuitvoering -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
-# $null = VerbindmetSharePoint;
-# sluiten_werkinuitvoering
+ venster_werkinuitvoering -titel 'Verbinden met SharePoint' -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
+ $null = VerbindmetSharePoint;
+ sluiten_werkinuitvoering
 
 #Overige controles en tijdelijke taken uitvoeren
 write-host "Controleren of bestanden moeten worden opgeschoond of hersteld."
