@@ -42,7 +42,7 @@ $logmap = -join ("$startmap","\","log")
 
 $global:programma = @{
     versie = '5.0.2'
-    extralabel = '199.261214' # buildnummer + datum + eventuele branch
+    extralabel = '199.261217' # buildnummer + datum + eventuele branch
     mode = 'alpha' # alpha, beta, rc of release. Afhankelijk van welke fase je zit of wat je wil testen.
     naam = 'Beherenbestanden'
     github = "https://api.github.com/repos/examencentrumtcr/beherenbestanden/contents/"
@@ -434,8 +434,9 @@ $uitvoerennaopstarten=@{
     controleopupdate = 'Ja'
     forceerupdate = 'Nee'
     PS7snelkoppeling = 'Ja'
-    forceernieuwelayout = 'ja'
-    inforcversie = 'ja' 
+    forceernieuwelayout = 'Ja'
+    inforcversie = 'Ja' 
+    aanmeldensharepoint = 'Ja'
 }
 $Std_inst=@{
     algemeen  = $algemeen
@@ -3781,7 +3782,7 @@ function vensterinstellingen {
 $form.Hide()
 
 # venster declareren
-$Form2 = declareren_standaardvenster "Instellingen wijzigen" 1000 570
+$Form2 = declareren_standaardvenster "Instellingen wijzigen" 1000 600
 
 $keuzeoptie1                     = New-Object system.Windows.Forms.ComboBox
 $keuzeoptie1.width               = 80
@@ -3968,6 +3969,20 @@ if ($global:init["uitvoerennaopstarten"]["Controleopupdate"] -eq "Ja") {
     $keuzeoptie13.Selectedindex = 1
     }
 
+$keuzeoptie14                     = New-Object system.Windows.Forms.ComboBox
+$keuzeoptie14.width               = 80
+$keuzeoptie14.autosize            = $true
+$keuzeoptie14.DropDownStyle       = "DropDownList"
+$keuzeoptie14.Font                = 'Microsoft Sans Serif,12'
+$keuzeoptie14.location = "450,455" 
+[void] $keuzeoptie14.Items.Add("Ja")
+[void] $keuzeoptie14.Items.Add("Nee")
+if ($global:init["uitvoerennaopstarten"]["aanmeldensharepoint"] -eq "Ja") {
+    $keuzeoptie14.Selectedindex = 0
+    } else {
+    $keuzeoptie14.Selectedindex = 1
+    }
+
 $Description1                     = New-Object system.Windows.Forms.Label
 $Description1.text                = "Standaard locatie :"
 $Description1.AutoSize            = $false
@@ -4126,9 +4141,21 @@ $Description13.add_MouseHover({
     $global:tooltip1.SetToolTip($this, "Bepaal of je op een update van het programma wil controleren en deze installeren bij het opstarten van het programma. Dit wordt dan automatisch gedaan." )
 })
 
+$Description14                     = New-Object system.Windows.Forms.Label
+$Description14.text                = "Bij de start van het programma aanmelden bij SharePoint."
+$Description14.AutoSize            = $false
+$Description14.width               = 400
+$Description14.height              = 40
+$Description14.location            = New-Object System.Drawing.Point(40,460)
+$Description14.Font                = 'Microsoft Sans Serif,11'
+$Description14.ForeColor = [System.Drawing.Color]::Blue
+$Description14.add_MouseHover({
+    $global:tooltip1.SetToolTip($this, "Bepaal of bij de start van het programma wordt gevraagd aan te melden bij SharePoint." )
+})
+
 $Btnstandaard = New-object System.Windows.Forms.Button 
 $Btnstandaard.text= "Herstel de standaardinstellingen"
-$Btnstandaard.location = "430,470" 
+$Btnstandaard.location = "430,510" 
 $Btnstandaard.size = "250,30"  
 $Btnstandaard.BackColor = 'blue'
 $Btnstandaard.ForeColor = 'white'
@@ -4149,6 +4176,7 @@ $Btnstandaard.add_click({
     $keuzeoptie11.SelectedItem=$temp_init["algemeen"]["nieuwelayout"]
     $keuzeoptie12.Text=$temp_init["opschonen"]["dagenbewarenbackups"]
     $keuzeoptie13.SelectedItem=$temp_init["uitvoerennaopstarten"]["Controleopupdate"]
+    $keuzeoptie14.SelectedItem=$temp_init["uitvoerennaopstarten"]["aanmeldensharepoint"]
 }) # einde Btnstandaard.add_click
 $Btnstandaard.add_MouseHover({
     $global:tooltip1.SetToolTip($this, "Zet alle instellingen terug naar de standaard waarden." )
@@ -4156,7 +4184,7 @@ $Btnstandaard.add_MouseHover({
 
 $Btnaccept = New-object System.Windows.Forms.Button 
 $Btnaccept.text= "Bewaren"
-$Btnaccept.location = "50,470" 
+$Btnaccept.location = "50,510" 
 $Btnaccept.size = "150,30"  
 $Btnaccept.BackColor = 'green'
 $Btnaccept.ForeColor = 'white'
@@ -4167,7 +4195,7 @@ $Btnaccept.add_MouseHover({
 
 $Btnescape = New-object System.Windows.Forms.Button 
 $Btnescape.text= "Terug"
-$Btnescape.location = "240,470" 
+$Btnescape.location = "240,510" 
 $Btnescape.size = "150,30"  
 $Btnescape.BackColor = 'red'
 $Btnescape.ForeColor = 'white'
@@ -4193,7 +4221,7 @@ foreach ($afbeelding in $global:afbeeldingen) {
 }
 $gifbox2.Image    = [System.Drawing.Image]::FromFile("$gifjesmap\$keuzeafbeelding")
 $gifbox2.location = New-Object System.Drawing.Point(570,80)
-$gifbox2.Size     = "370,380"
+$gifbox2.Size     = "370,430"
 $gifbox2.SizeMode = [System.Windows.Forms.PictureBoxSizeMode]::Zoom
 $gifbox2.add_click({
     if ($keuzeoptie6.Selectedindex -eq 6) {
@@ -4208,7 +4236,7 @@ $gifbox2.add_MouseHover({
 
 
 # venster met uitleg over deze taak wordt gedeclareerd. hieronder worden enkele variabelen aangepast aan deze taakvenster
-declareren_uitlegvenster "Uitleg over het venster Instellingen." 680 300 950 470 "
+declareren_uitlegvenster "Uitleg over het venster Instellingen." 680 300 950 510 "
 Wijzig hier de standaard instellingen van het programma. 
 Je kan de voorkeuren die standaard zijn ingesteld bij een taak wijzigen,
 enkele beheerinstellingen wijzigen en de layout aanpassen.
@@ -4221,8 +4249,8 @@ Als u terug wilt zonder de instellingen te bewaren klikt u op Terug.
 U krijgt extra informatie over een instelling als de muiscursor op een tekst staat.
 " 
 
-$Form2.Controls.AddRange(@($keuzeoptie8, $keuzeoptie1, $keuzeoptie11, $keuzeoptie2, $keuzeoptie10, $keuzeoptie3, $keuzeoptie4, $keuzeoptie5, $keuzeoptie9, $keuzeoptie13, $keuzeoptie12, $keuzeoptie7, $keuzeoptie6, 
-$description1, $description2, $description3, $description4, $description5, $description6, $description8, $description9, $description10, $description7, $Description11, $Description12, $Description13, 
+$Form2.Controls.AddRange(@($keuzeoptie8, $keuzeoptie1, $keuzeoptie11, $keuzeoptie2, $keuzeoptie10, $keuzeoptie3, $keuzeoptie4, $keuzeoptie5, $keuzeoptie9, $keuzeoptie13, $keuzeoptie12, $keuzeoptie14, $keuzeoptie7, $keuzeoptie6, 
+$description1, $description2, $description3, $description4, $description5, $description6, $description8, $description9, $description10, $description7, $Description11, $Description12, $Description13, $Description14, 
 $Btnaccept, $Btnescape, $Btnstandaard, $Global:vraagtekenicoon, $gifbox2 ))
 
 Add-EscapeClose -Form $form2
@@ -4243,6 +4271,7 @@ if ($result -eq [system.windows.forms.dialogResult]::yes) {
     $global:init["algemeen"]["controlevoorklaarzetten"]=$keuzeoptie10.Selecteditem
     $global:init["algemeen"]["nieuwelayout"]=$keuzeoptie11.Selecteditem
     $global:init["uitvoerennaopstarten"]["Controleopupdate"]=$keuzeoptie13.Selecteditem
+    $global:init["uitvoerennaopstarten"]["aanmeldensharepoint"]=$keuzeoptie14.Selecteditem
 
     # alle spaties aan begin en eind weghalen
     # $keuzeoptie8.Text.Trim()
@@ -4327,8 +4356,9 @@ $tellerbackups = 0
 # hier wordt er ingelezen, aantal te verwijderen mappen bepaald en venster gevuld.
 $listBox.items.clear()
 # Weergeven in het venster dat mappen worden ingelezen. Deze tekst verdwijnt weer.
-[void]$listbox.Items.Add("Mappen worden ingelezen.")
-[void]$listbox.Items.Add("Een moment geduld a.u.b....")
+# [void]$listbox.Items.Add("Mappen worden ingelezen.")
+# [void]$listbox.Items.Add("Een moment geduld a.u.b....")
+$Description5.text = "Mappen worden ingelezen. `r`nEen moment geduld a.u.b...."
 
 # backupmap krijgt hier een verkorte naam tbv leesbaarheid
 $backupmap = $global:beheer.examenmappen.backupmap
@@ -4374,8 +4404,8 @@ catch {
 # Knop Bevestigen laten zien als er mappen zijn om te verwijderen
 if ($tellerbackups -eq 0 ) { 
     $Btnaccept.Enabled=$false 
-    [void]$listbox.Items.Add($melding)
-    $Description5.text = ""
+    # [void]$listbox.Items.Add($melding)
+    $Description5.text = $melding
     } else { 
     $Btnaccept.Enabled=$true 
     $Description5.text = "Er zijn $tellerbackups mappen gevonden die ouder zijn dan de ingestelde dagen.`r`nKlik op Bevestigen om deze mappen te verwijderen."
@@ -5816,14 +5846,15 @@ if (Get-Module Pnp.PowerShell -ListAvailable | Where-Object { $_.Version -ge [ve
     Meldingnaarlogbestand -meldtekst "SharePoint module PnP.powershell versie $controleversie is geïnstalleerd." -type "MEDEDELING" 
     }
 
-# dan verbinden ......
-Write-Host "Verbinden met SharePoint. Mogelijk moet u zich aanmelden via een inlogvenster." -f Yellow
-Write-Host "Een moment geduld a.u.b." -f Yellow
+# dan verbinden met SharePoint ......
+if ($global:init.uitvoerennaopstarten.aanmeldensharepoint -eq "Ja") {
 
-# Testen of aanmelden hier al nodig is! Voorlopig is de volgende regel uitgeschakeld. Aanmelden gebeurt nu bij het starten van een taak.
- venster_werkinuitvoering -titel 'Verbinden met SharePoint' -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
- $null = VerbindmetSharePoint;
- sluiten_werkinuitvoering
+    Write-Host "Verbinden met SharePoint. Mogelijk moet u zich aanmelden via een inlogvenster." -f Yellow
+    Write-Host "Een moment geduld a.u.b." -f Yellow
+    venster_werkinuitvoering -titel 'Verbinden met SharePoint' -koptekst "Verbinden met SharePoint" -infotekst "Mogelijk moet u zich aanmelden via een inlogvenster. Een moment geduld a.u.b."
+    $null = VerbindmetSharePoint;
+    sluiten_werkinuitvoering
+}
 
 #Overige controles en tijdelijke taken uitvoeren
 write-host "Controleren of bestanden moeten worden opgeschoond of hersteld."
